@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lantern ERP · 企业管理系统</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f3f5fa;color:#1c2434}
+.app{display:flex;min-height:100vh}
+.side{width:210px;background:linear-gradient(180deg,#141c33,#1d2a4d);color:#cdd8f2;padding:20px 14px;position:sticky;top:0;height:100vh;flex-shrink:0}
+.logo{font-size:21px;font-weight:800;color:#fff;padding:4px 10px 18px}
+.logo span{color:#ffb02e}
+.nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#cdd8f2;padding:12px;border-radius:10px;font-size:15px;cursor:pointer;margin-bottom:4px}
+.nav button.on{background:linear-gradient(90deg,#2f7bff,#1fc8a9);color:#fff;font-weight:700}
+.main{flex:1;padding:24px;min-width:0}
+h1{font-size:23px;margin-bottom:4px}.sub{color:#71809c;font-size:13px;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(20,30,60,.06)}
+.card .t{color:#71809c;font-size:13px}.card .n{font-size:27px;font-weight:800;margin-top:6px}
+.card .d{font-size:12px;margin-top:4px;color:#1a9e75}
+.panel{background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(20,30,60,.06);margin-bottom:18px;overflow-x:auto}
+.panel h2{font-size:17px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{text-align:left;color:#71809c;font-weight:600;padding:10px 8px;border-bottom:2px solid #eef1f7;white-space:nowrap}
+td{padding:11px 8px;border-bottom:1px solid #f0f3f9;white-space:nowrap}
+.tag{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.g{background:#e2f6ec;color:#12805c}.y{background:#fff3d6;color:#9a6b00}.r{background:#ffe3e3;color:#c92a2a}.b{background:#e1ecff;color:#1c5fd6}
+.btn{border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;color:#fff;background:linear-gradient(90deg,#2f7bff,#1fc8a9)}
+.btn.ghost{background:#eef2fa;color:#33507e}
+.btn.sm{padding:6px 12px;font-size:13px}
+input,select{border:1px solid #dbe2ef;border-radius:10px;padding:10px 12px;font-size:14px;background:#fff}
+.form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.bar{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px}
+.bar .col{flex:1;text-align:center;font-size:12px;color:#71809c}
+.bar .fill{background:linear-gradient(180deg,#2f7bff,#1fc8a9);border-radius:8px 8px 0 0;margin:0 auto 6px;width:70%}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(80px);background:#141c33;color:#fff;padding:12px 22px;border-radius:999px;font-size:14px;transition:.25s;z-index:9}
+.toast.show{transform:translateX(-50%)}
+@media(max-width:760px){.side{width:64px;padding:16px 8px}.logo{font-size:0}.logo:first-letter{font-size:22px}.nav button{font-size:0;text-align:center;padding:12px 4px}.nav button::first-letter{font-size:19px}.main{padding:16px 12px}}
+</style></head><body>
+<div class="app">
+<aside class="side"><div class="logo">🏮 Lantern<span> ERP</span></div>
+<nav class="nav" id="nav"></nav></aside>
+<main class="main" id="main"></main>
+</div><div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>'¥'+Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)}
+const seed={
+ products:[{id:'P001',name:'无线蓝牙耳机',cat:'数码',price:199,cost:95,stock:342},{id:'P002',name:'机械键盘 K87',cat:'数码',price:349,cost:180,stock:128},{id:'P003',name:'不锈钢保温杯',cat:'家居',price:89,cost:32,stock:860},{id:'P004',name:'人体工学椅',cat:'家具',price:1299,cost:650,stock:46},{id:'P005',name:'LED 台灯',cat:'家居',price:159,cost:58,stock:23},{id:'P006',name:'瑜伽垫',cat:'运动',price:79,cost:26,stock:512}],
+ customers:[{id:'C001',name:'星辰贸易有限公司',contact:'王经理',phone:'138****1024',level:'VIP',total:286400},{id:'C002',name:'云帆电子商务',contact:'李女士',phone:'139****7788',level:'重要',total:154200},{id:'C003',name:'明州百货',contact:'张采购',phone:'137****3301',level:'普通',total:68900},{id:'C004',name:'青禾生活馆',contact:'刘店长',phone:'136****5520',level:'普通',total:42300}],
+ suppliers:[{id:'S001',name:'华强电子供应链',contact:'陈工',phone:'135****8890',cat:'数码'},{id:'S002',name:'江南家居制造',contact:'周厂长',phone:'133****2214',cat:'家居家具'},{id:'S003',name:'力健运动用品',contact:'吴经理',phone:'131****6677',cat:'运动'}],
+ sales:[{id:'SO20261229001',customer:'星辰贸易有限公司',product:'无线蓝牙耳机',qty:200,amount:39800,status:'已发货',date:'2026-12-29'},{id:'SO20261228007',customer:'云帆电子商务',product:'机械键盘 K87',qty:80,amount:27920,status:'已完成',date:'2026-12-28'},{id:'SO20261228003',customer:'明州百货',product:'不锈钢保温杯',qty:500,amount:44500,status:'待付款',date:'2026-12-28'},{id:'SO20261227011',customer:'青禾生活馆',product:'LED 台灯',qty:60,amount:9540,status:'已完成',date:'2026-12-27'}],
+ purchases:[{id:'PO20261229002',supplier:'华强电子供应链',product:'无线蓝牙耳机',qty:500,amount:47500,status:'在途',date:'2026-12-29'},{id:'PO20261226005',supplier:'江南家居制造',product:'人体工学椅',qty:50,amount:32500,status:'已入库',date:'2026-12-26'},{id:'PO20261225009',supplier:'力健运动用品',product:'瑜伽垫',qty:800,amount:20800,status:'已入库',date:'2026-12-25'}],
+ finance:[{id:'F001',type:'收入',item:'销售回款 SO20261228007',amount:27920,date:'2026-12-29'},{id:'F002',type:'支出',item:'采购付款 PO20261226005',amount:32500,date:'2026-12-28'},{id:'F003',type:'收入',item:'销售回款 SO20261227011',amount:9540,date:'2026-12-28'},{id:'F004',type:'支出',item:'仓库租金（12月）',amount:8000,date:'2026-12-25'},{id:'F005',type:'支出',item:'员工工资（12月）',amount:96000,date:'2026-12-24'}]
+};
+let DB;
+try{ DB=JSON.parse(localStorage.getItem('lantern-erp'))||structuredClone(seed); }catch(e){ DB=structuredClone(seed); }
+function save(){ localStorage.setItem('lantern-erp',JSON.stringify(DB)); }
+const PAGES=[['dash','📊 仪表盘'],['products','📦 商品库存'],['sales','🛒 销售订单'],['purchases','🚚 采购管理'],['customers','👥 客户管理'],['suppliers','🏭 供应商'],['finance','💰 财务流水'],['report','📈 经营报表']];
+let page='dash';
+$('nav').innerHTML=PAGES.map(p=>'<button id="nav-'+p[0]+'" onclick="go(\''+p[0]+'\')">'+p[1]+'</button>').join('');
+function go(p){ page=p; render(); window.scrollTo(0,0); }
+function tag(s){ const m={'已完成':'g','已发货':'b','待付款':'y','在途':'y','已入库':'g','收入':'g','支出':'r','VIP':'y','重要':'b','普通':'g'}; return '<span class="tag '+(m[s]||'b')+'">'+s+'</span>'; }
+function tbl(head,rows){ return '<table><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+rows.join('')+'</table>'; }
+function render(){
+  PAGES.forEach(p=>$('nav-'+p[0]).classList.toggle('on',p[0]===page));
+  const salesTotal=DB.sales.reduce((s,x)=>s+x.amount,0);
+  const stockVal=DB.products.reduce((s,x)=>s+x.cost*x.stock,0);
+  const income=DB.finance.filter(x=>x.type==='收入').reduce((s,x)=>s+x.amount,0);
+  const expense=DB.finance.filter(x=>x.type==='支出').reduce((s,x)=>s+x.amount,0);
+  const low=DB.products.filter(x=>x.stock<50);
+  let h='';
+  if(page==='dash'){
+    h='<h1>经营仪表盘</h1><div class="sub">Lantern ERP · 数据保存在本机浏览器，示例数据可直接改</div>'
+    +'<div class="cards">'
+    +'<div class="card"><div class="t">销售订单总额</div><div class="n">'+money(salesTotal)+'</div><div class="d">'+DB.sales.length+' 笔订单</div></div>'
+    +'<div class="card"><div class="t">库存货值（成本）</div><div class="n">'+money(stockVal)+'</div><div class="d">'+DB.products.length+' 个商品</div></div>'
+    +'<div class="card"><div class="t">财务收入</div><div class="n">'+money(income)+'</div><div class="d">支出 '+money(expense)+'</div></div>'
+    +'<div class="card"><div class="t">库存预警</div><div class="n" style="color:#c92a2a">'+low.length+' 个</div><div class="d">'+low.map(x=>x.name+' 剩'+x.stock).join('、')+'</div></div></div>'
+    +'<div class="panel"><h2>最近销售订单</h2>'+tbl(['订单号','客户','商品','数量','金额','状态'],DB.sales.slice(0,5).map(x=>'<tr><td>'+x.id+'</td><td>'+x.customer+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td>'+tag(x.status)+'</td></tr>'))+'</div>'
+    +'<div class="panel"><h2>近 7 日销售额（示例）</h2><div class="bar">'+[42,58,36,71,64,89,97].map((v,i)=>'<div class="col"><div class="fill" style="height:'+v+'px"></div>'+(23+i)+'日<br>'+v+'k</div>').join('')+'</div></div>';
+  }
+  if(page==='products'){
+    h='<h1>商品库存</h1><div class="sub">新增商品、调库存，低于 50 自动预警</div>'
+    +'<div class="panel"><h2>新增商品</h2><div class="form"><input id="pName" placeholder="商品名"><input id="pCat" placeholder="分类" style="width:100px"><input id="pPrice" type="number" placeholder="售价" style="width:100px"><input id="pCost" type="number" placeholder="成本" style="width:100px"><input id="pStock" type="number" placeholder="库存" style="width:100px"><button class="btn" onclick="addProduct()">添加</button></div>'
+    +tbl(['编号','商品','分类','售价','成本','毛利','库存','操作'],DB.products.map((x,i)=>'<tr><td>'+x.id+'</td><td><b>'+x.name+'</b></td><td>'+x.cat+'</td><td>'+money(x.price)+'</td><td>'+money(x.cost)+'</td><td>'+money(x.price-x.cost)+'</td><td>'+(x.stock<50?'<span class="tag r">'+x.stock+' 预警</span>':x.stock)+'</td><td><button class="btn ghost sm" onclick="adjStock('+i+',10)">+10</button> <button class="btn ghost sm" onclick="adjStock('+i+',-10)">-10</button> <button class="btn ghost sm" onclick="delItem(\'products\','+i+')">删除</button></td></tr>'))+'</div>';
+  }
+  if(page==='sales'){
+    h='<h1>销售订单</h1><div class="sub">新建订单自动扣库存、算金额</div>'
+    +'<div class="panel"><h2>新建订单</h2><div class="form"><select id="sCust">'+DB.customers.map(c=>'<option>'+c.name+'</option>').join('')+'</select><select id="sProd">'+DB.products.map(p=>'<option value="'+p.id+'">'+p.name+'（库存'+p.stock+'）</option>').join('')+'</select><input id="sQty" type="number" value="10" style="width:90px"><button class="btn" onclick="addSale()">下单</button></div>'
+    +tbl(['订单号','日期','客户','商品','数量','金额','状态','操作'],DB.sales.map((x,i)=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+x.customer+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td>'+tag(x.status)+'</td><td><button class="btn ghost sm" onclick="cycleStatus(\'sales\','+i+')">改状态</button></td></tr>'))+'</div>';
+  }
+  if(page==='purchases'){
+    h='<h1>采购管理</h1><div class="sub">采购单入库自动加库存</div>'
+    +'<div class="panel"><h2>新建采购</h2><div class="form"><select id="puSup">'+DB.suppliers.map(s=>'<option>'+s.name+'</option>').join('')+'</select><select id="puProd">'+DB.products.map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('')+'</select><input id="puQty" type="number" value="100" style="width:90px"><button class="btn" onclick="addPurchase()">下采购单</button></div>'
+    +tbl(['采购号','日期','供应商','商品','数量','金额','状态','操作'],DB.purchases.map((x,i)=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+x.supplier+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td>'+tag(x.status)+'</td><td>'+(x.status==='在途'?'<button class="btn sm" onclick="receivePurchase('+i+')">确认入库</button>':'')+'</td></tr>'))+'</div>';
+  }
+  if(page==='customers'){
+    h='<h1>客户管理</h1><div class="sub">客户档案与累计成交</div>'
+    +'<div class="panel"><h2>新增客户</h2><div class="form"><input id="cName" placeholder="公司名"><input id="cContact" placeholder="联系人" style="width:110px"><input id="cPhone" placeholder="电话" style="width:140px"><button class="btn" onclick="addCustomer()">添加</button></div>'
+    +tbl(['编号','客户','联系人','电话','等级','累计成交'],DB.customers.map(x=>'<tr><td>'+x.id+'</td><td><b>'+x.name+'</b></td><td>'+x.contact+'</td><td>'+x.phone+'</td><td>'+tag(x.level)+'</td><td>'+money(x.total)+'</td></tr>'))+'</div>';
+  }
+  if(page==='suppliers'){
+    h='<h1>供应商</h1><div class="sub">供应商档案</div><div class="panel">'
+    +tbl(['编号','供应商','联系人','电话','供应品类'],DB.suppliers.map(x=>'<tr><td>'+x.id+'</td><td><b>'+x.name+'</b></td><td>'+x.contact+'</td><td>'+x.phone+'</td><td>'+x.cat+'</td></tr>'))+'</div>';
+  }
+  if(page==='finance'){
+    h='<h1>财务流水</h1><div class="sub">收入 '+money(income)+' · 支出 '+money(expense)+' · 结余 '+money(income-expense)+'</div>'
+    +'<div class="panel"><h2>记一笔</h2><div class="form"><select id="fType"><option>收入</option><option>支出</option></select><input id="fItem" placeholder="事项"><input id="fAmt" type="number" placeholder="金额" style="width:120px"><button class="btn" onclick="addFinance()">记账</button></div>'
+    +tbl(['编号','日期','类型','事项','金额'],DB.finance.map(x=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+tag(x.type)+'</td><td>'+x.item+'</td><td style="color:'+(x.type==='收入'?'#12805c':'#c92a2a')+'">'+(x.type==='收入'?'+':'-')+money(x.amount)+'</td></tr>'))+'</div>';
+  }
+  if(page==='report'){
+    const byCat={}; DB.products.forEach(p=>{byCat[p.cat]=(byCat[p.cat]||0)+p.cost*p.stock});
+    const max=Math.max(...Object.values(byCat),1);
+    h='<h1>经营报表</h1><div class="sub">库存结构与毛利分析</div>'
+    +'<div class="cards"><div class="card"><div class="t">订单总额</div><div class="n">'+money(salesTotal)+'</div></div>'
+    +'<div class="card"><div class="t">库存货值</div><div class="n">'+money(stockVal)+'</div></div>'
+    +'<div class="card"><div class="t">财务结余</div><div class="n">'+money(income-expense)+'</div></div>'
+    +'<div class="card"><div class="t">客户数 / 供应商</div><div class="n">'+DB.customers.length+' / '+DB.suppliers.length+'</div></div></div>'
+    +'<div class="panel"><h2>各分类库存货值</h2><div class="bar">'+Object.entries(byCat).map(([k,v])=>'<div class="col"><div class="fill" style="height:'+Math.round(v/max*130)+'px"></div>'+k+'<br>'+money(v)+'</div>').join('')+'</div></div>'
+    +'<div class="panel"><h2>商品毛利率</h2>'+tbl(['商品','售价','成本','毛利率'],DB.products.map(p=>'<tr><td>'+p.name+'</td><td>'+money(p.price)+'</td><td>'+money(p.cost)+'</td><td>'+Math.round((p.price-p.cost)/p.price*100)+'%</td></tr>'))+'</div>'
+    +'<button class="btn ghost" onclick="resetData()">恢复示例数据</button>';
+  }
+  $('main').innerHTML=h;
+}
+function today(){ return new Date().toISOString().slice(0,10); }
+function addProduct(){
+  const name=$('pName').value.trim(); if(!name)return toast('填商品名');
+  DB.products.unshift({id:'P'+String(Date.now()).slice(-6),name,cat:$('pCat').value||'其他',price:+$('pPrice').value||0,cost:+$('pCost').value||0,stock:+$('pStock').value||0});
+  save(); render(); toast('✅ 商品已添加');
+}
+function adjStock(i,d){ DB.products[i].stock=Math.max(0,DB.products[i].stock+d); save(); render(); }
+function delItem(k,i){ if(!confirm('确定删除？'))return; DB[k].splice(i,1); save(); render(); toast('已删除'); }
+function addSale(){
+  const p=DB.products.find(x=>x.id===$('sProd').value), qty=+$('sQty').value||0;
+  if(qty<=0)return toast('填数量'); if(qty>p.stock)return toast('库存不足，只剩 '+p.stock);
+  p.stock-=qty;
+  DB.sales.unshift({id:'SO'+Date.now(),customer:$('sCust').value,product:p.name,qty,amount:p.price*qty,status:'待付款',date:today()});
+  const c=DB.customers.find(x=>x.name===$('sCust').value); if(c)c.total+=p.price*qty;
+  save(); render(); toast('✅ 订单已创建，库存已扣');
+}
+function cycleStatus(k,i){
+  const flow=['待付款','已发货','已完成']; const cur=DB[k][i].status;
+  DB[k][i].status=flow[(flow.indexOf(cur)+1)%flow.length]; save(); render();
+}
+function addPurchase(){
+  const p=DB.products.find(x=>x.id===$('puProd').value), qty=+$('puQty').value||0;
+  if(qty<=0)return toast('填数量');
+  DB.purchases.unshift({id:'PO'+Date.now(),supplier:$('puSup').value,product:p.name,qty,amount:p.cost*qty,status:'在途',date:today(),pid:p.id});
+  save(); render(); toast('✅ 采购单已创建');
+}
+function receivePurchase(i){
+  const x=DB.purchases[i]; x.status='已入库';
+  const p=DB.products.find(y=>y.name===x.product); if(p)p.stock+=x.qty;
+  save(); render(); toast('✅ 已入库，库存已增加');
+}
+function addCustomer(){
+  const name=$('cName').value.trim(); if(!name)return toast('填公司名');
+  DB.customers.unshift({id:'C'+String(Date.now()).slice(-6),name,contact:$('cContact').value||'-',phone:$('cPhone').value||'-',level:'普通',total:0});
+  save(); render(); toast('✅ 客户已添加');
+}
+function addFinance(){
+  const amt=+$('fAmt').value||0; if(!$('fItem').value.trim()||amt<=0)return toast('填事项和金额');
+  DB.finance.unshift({id:'F'+String(Date.now()).slice(-6),type:$('fType').value,item:$('fItem').value.trim(),amount:amt,date:today()});
+  save(); render(); toast('✅ 已记账');
+}
+function resetData(){ if(!confirm('恢复示例数据？当前修改会清空'))return; DB=structuredClone(seed); save(); render(); toast('已恢复'); }
+render();
+</script></body></html>
