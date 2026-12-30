@@ -68,6 +68,9 @@ const seed={
  suppliers:[{id:'S001',name:'华强电子供应链',contact:'陈工',phone:'135****8890',cat:'数码'},{id:'S002',name:'江南家居制造',contact:'周厂长',phone:'133****2214',cat:'家居家具'},{id:'S003',name:'力健运动用品',contact:'吴经理',phone:'131****6677',cat:'运动'}],
  sales:[{id:'SO20261229001',customer:'星辰贸易有限公司',product:'无线蓝牙耳机',qty:200,amount:39800,status:'已发货',date:'2026-12-29'},{id:'SO20261228007',customer:'云帆电子商务',product:'机械键盘 K87',qty:80,amount:27920,status:'已完成',date:'2026-12-28'},{id:'SO20261228003',customer:'明州百货',product:'不锈钢保温杯',qty:500,amount:44500,status:'待付款',date:'2026-12-28'},{id:'SO20261227011',customer:'青禾生活馆',product:'LED 台灯',qty:60,amount:9540,status:'已完成',date:'2026-12-27'}],
  purchases:[{id:'PO20261229002',supplier:'华强电子供应链',product:'无线蓝牙耳机',qty:500,amount:47500,status:'在途',date:'2026-12-29'},{id:'PO20261226005',supplier:'江南家居制造',product:'人体工学椅',qty:50,amount:32500,status:'已入库',date:'2026-12-26'},{id:'PO20261225009',supplier:'力健运动用品',product:'瑜伽垫',qty:800,amount:20800,status:'已入库',date:'2026-12-25'}],
+ warehouses:[{id:'W01',name:'南京总仓',city:'南京',manager:'张大力',capacity:10000,used:6420},{id:'W02',name:'苏州分仓',city:'苏州',manager:'王小明',capacity:5000,used:2130},{id:'W03',name:'深圳前置仓',city:'深圳',manager:'刘小芳',capacity:3000,used:2680}],
+ transfers:[{id:'TR001',product:'无线蓝牙耳机',qty:100,from:'南京总仓',to:'深圳前置仓',status:'已完成',date:'2026-12-28'}],
+ logs:[{time:'2026-12-29 09:12',user:'管理员',action:'创建销售订单 SO20261229001'},{time:'2026-12-28 16:40',user:'管理员',action:'采购入库 PO20261226005'}],
  employees:[{id:'E001',name:'王小明',dept:'销售部',role:'销售经理',phone:'138****1024',salary:12000,status:'在职'},{id:'E002',name:'李小红',dept:'财务部',role:'会计',phone:'139****7788',salary:9000,status:'在职'},{id:'E003',name:'张大力',dept:'仓储部',role:'仓管',phone:'137****3301',salary:6500,status:'在职'},{id:'E004',name:'刘小芳',dept:'采购部',role:'采购专员',phone:'136****5520',salary:8500,status:'在职'}],
  returns:[{id:'RT001',order:'SO20261227011',product:'LED 台灯',qty:5,amount:795,reason:'外观瑕疵',status:'待审核',date:'2026-12-29'}],
  finance:[{id:'F001',type:'收入',item:'销售回款 SO20261228007',amount:27920,date:'2026-12-29'},{id:'F002',type:'支出',item:'采购付款 PO20261226005',amount:32500,date:'2026-12-28'},{id:'F003',type:'收入',item:'销售回款 SO20261227011',amount:9540,date:'2026-12-28'},{id:'F004',type:'支出',item:'仓库租金（12月）',amount:8000,date:'2026-12-25'},{id:'F005',type:'支出',item:'员工工资（12月）',amount:96000,date:'2026-12-24'}]
@@ -75,7 +78,7 @@ const seed={
 let DB;
 try{ DB=JSON.parse(localStorage.getItem('lantern-erp'))||structuredClone(seed); }catch(e){ DB=structuredClone(seed); }
 function save(){ localStorage.setItem('lantern-erp',JSON.stringify(DB)); }
-const PAGES=[['dash','📊 仪表盘'],['products','📦 商品库存'],['sales','🛒 销售订单'],['purchases','🚚 采购管理'],['customers','👥 客户管理'],['suppliers','🏭 供应商'],['finance','💰 财务流水'],['employees','🧑‍💼 人事员工'],['returns','↩️ 退货管理'],['report','📈 经营报表']];
+const PAGES=[['dash','📊 仪表盘'],['products','📦 商品库存'],['sales','🛒 销售订单'],['purchases','🚚 采购管理'],['customers','👥 客户管理'],['suppliers','🏭 供应商'],['finance','💰 财务流水'],['employees','🧑‍💼 人事员工'],['returns','↩️ 退货管理'],['warehouses','🏬 仓库调拨'],['approvals','✅ 审批中心'],['logs','📜 操作日志'],['report','📈 经营报表']];
 let page='dash';
 $('nav').innerHTML=PAGES.map(p=>'<button id="nav-'+p[0]+'" onclick="go(\''+p[0]+'\')">'+p[1]+'</button>').join('');
 function go(p){ page=p; render(); window.scrollTo(0,0); }
@@ -139,6 +142,24 @@ function render(){
     h+='<h1>退货管理</h1><div class="sub">退货审核通过自动回补库存</div>'
     +'<div class="panel"><h2>新建退货</h2><div class="form"><select id="rOrder">'+DB.sales.map(s=>'<option value="'+s.id+'">'+s.id+' '+s.product+'</option>').join('')+'</select><input id="rQty" type="number" value="1" style="width:80px"><input id="rReason" placeholder="退货原因"><button class="btn" onclick="addReturn()">提交退货</button></div>'
     +tbl(['退货号','日期','原订单','商品','数量','退款金额','原因','状态','操作'],DB.returns.map((x,i)=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+x.order+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td>'+x.reason+'</td><td>'+tag(x.status==='已退款'?'已完成':'待付款').replace(/已完成|待付款/g,x.status)+'</td><td>'+(x.status==='待审核'?'<button class="btn sm" onclick="approveReturn('+i+')">审核退款</button>':'')+'</td></tr>'))+'</div>';
+  }
+
+  if(page==='warehouses'){
+    h+='<h1>仓库调拨</h1><div class="sub">多仓库存与仓间调拨</div>'
+    +'<div class="cards">'+DB.warehouses.map(w=>'<div class="card"><div class="t">'+w.city+' · 仓管 '+w.manager+'</div><div class="n" style="font-size:20px">'+w.name+'</div><div class="d">容量 '+w.used+' / '+w.capacity+'（'+Math.round(w.used/w.capacity*100)+'%）</div></div>').join('')+'</div>'
+    +'<div class="panel"><h2>新建调拨</h2><div class="form"><select id="trProd">'+DB.products.map(p=>'<option>'+p.name+'</option>').join('')+'</select><input id="trQty" type="number" value="50" style="width:90px"><select id="trFrom">'+DB.warehouses.map(w=>'<option>'+w.name+'</option>').join('')+'</select><span>→</span><select id="trTo">'+DB.warehouses.map(w=>'<option>'+w.name+'</option>').join('')+'</select><button class="btn" onclick="addTransfer()">调拨</button></div>'
+    +tbl(['调拨号','日期','商品','数量','调出仓','调入仓','状态'],DB.transfers.map(x=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+x.from+'</td><td>'+x.to+'</td><td>'+tag('已完成').replace('已完成',x.status)+'</td></tr>'))+'</div>';
+  }
+  if(page==='approvals'){
+    const pendR=DB.returns.filter(x=>x.status==='待审核');
+    const pendP=DB.purchases.filter(x=>x.status==='在途');
+    h+='<h1>审批中心</h1><div class="sub">待办 '+(pendR.length+pendP.length)+' 件</div>'
+    +'<div class="panel"><h2>待审核退货（'+pendR.length+'）</h2>'+(pendR.length?tbl(['退货号','商品','数量','退款','原因','操作'],pendR.map(x=>'<tr><td>'+x.id+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td>'+x.reason+'</td><td><button class="btn sm" onclick="approveReturn(DB.returns.indexOf(DB.returns.find(y=>y.id===\''+x.id+'\')))">通过退款</button></td></tr>')):'<div class="body" style="color:#7c8dab">没有待审核退货</div>')+'</div>'
+    +'<div class="panel"><h2>在途采购待入库（'+pendP.length+'）</h2>'+(pendP.length?tbl(['采购号','供应商','商品','数量','金额','操作'],pendP.map(x=>'<tr><td>'+x.id+'</td><td>'+x.supplier+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td><button class="btn sm" onclick="receivePurchase(DB.purchases.indexOf(DB.purchases.find(y=>y.id===\''+x.id+'\')))">确认入库</button></td></tr>')):'<div class="body" style="color:#7c8dab">没有在途采购</div>')+'</div>';
+  }
+  if(page==='logs'){
+    h+='<h1>操作日志</h1><div class="sub">关键操作自动留痕</div><div class="panel">'
+    +tbl(['时间','操作人','操作'],DB.logs.map(x=>'<tr><td>'+x.time+'</td><td>'+x.user+'</td><td>'+x.action+'</td></tr>'))+'</div>';
   }
   if(page==='report'){
     const byCat={}; DB.products.forEach(p=>{byCat[p.cat]=(byCat[p.cat]||0)+p.cost*p.stock});
@@ -246,5 +267,33 @@ function globalSearch(){
 // 老数据补新模块
 if(!DB.employees)DB.employees=structuredClone(seed.employees);
 if(!DB.returns)DB.returns=structuredClone(seed.returns);
+
+function log(action){
+  if(!DB.logs)DB.logs=[];
+  DB.logs.unshift({time:new Date().toLocaleString('zh-CN',{hour12:false}),user:'管理员',action});
+  DB.logs=DB.logs.slice(0,200);
+}
+function addTransfer(){
+  const qty=+$('trQty').value||0;
+  if(qty<=0)return toast('填数量');
+  if($('trFrom').value===$('trTo').value)return toast('调出调入不能同一个仓');
+  DB.transfers.unshift({id:'TR'+Date.now(),product:$('trProd').value,qty,from:$('trFrom').value,to:$('trTo').value,status:'已完成',date:today()});
+  log('仓库调拨 '+$('trProd').value+' x'+qty+' '+$('trFrom').value+'→'+$('trTo').value);
+  save(); render(); toast('✅ 调拨完成');
+}
+function printOrder(i){
+  const x=DB.sales[i];
+  const w=window.open('','_blank');
+  w.document.write('<html><head><title>销售单 '+x.id+'</title><style>body{font-family:sans-serif;padding:40px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:10px;text-align:left}</style></head><body>'
+  +'<h2>Lantern ERP 销售单</h2><p>订单号：'+x.id+'　日期：'+x.date+'</p>'
+  +'<table><tr><th>客户</th><td>'+x.customer+'</td></tr><tr><th>商品</th><td>'+x.product+'</td></tr>'
+  +'<tr><th>数量</th><td>'+x.qty+'</td></tr><tr><th>金额</th><td>'+money(x.amount)+'</td></tr>'
+  +'<tr><th>状态</th><td>'+x.status+'</td></tr></table><p style="margin-top:30px">经办人：管理员　打印时间：'+new Date().toLocaleString('zh-CN',{hour12:false})+'</p>'
+  +'<script>window.print()<\/script></body></html>');
+  w.document.close();
+}
+if(!DB.warehouses)DB.warehouses=structuredClone(seed.warehouses);
+if(!DB.transfers)DB.transfers=structuredClone(seed.transfers);
+if(!DB.logs)DB.logs=structuredClone(seed.logs);
 render();
 </script></body></html>
