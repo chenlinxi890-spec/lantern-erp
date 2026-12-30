@@ -60,6 +60,10 @@ textarea{resize:vertical;min-height:56px}
     <div class="row" style="margin-top:0">
       <button class="btn small modeBtn" data-mode="invoice">🧾 Invoice</button>
       <button class="btn small ghost modeBtn" data-mode="utility">💡 Utility Bill 全球水电</button>
+      <button class="btn small ghost modeBtn" data-mode="receipt">🧾 Receipt 收据</button>
+      <button class="btn small ghost modeBtn" data-mode="quote">📋 Quotation 报价单</button>
+      <button class="btn small ghost modeBtn" data-mode="payslip">💰 Payslip 工资单</button>
+      <button class="btn small ghost modeBtn" data-mode="rent">🏠 Rent 租房单</button>
     </div>
     <div id="utilBox" style="display:none">
       <div class="g2">
@@ -77,6 +81,14 @@ textarea{resize:vertical;min-height:56px}
         <div><label>Fixed / service fee</label><input type="number" id="uFee" value="5" step="any"></div>
       </div>
       <p style="color:#9fb0d8;font-size:13px;margin-top:10px" id="uHint"></p>
+    </div>
+<div id="extraBox" style="display:none">
+      <div class="g2">
+        <div id="x1wrap"><label id="x1label"></label><input id="x1"></div>
+        <div id="x2wrap"><label id="x2label"></label><input id="x2"></div>
+        <div id="x3wrap"><label id="x3label"></label><input id="x3" type="number" step="any" value="0"></div>
+        <div id="x4wrap"><label id="x4label"></label><input id="x4" type="number" step="any" value="0"></div>
+      </div>
     </div>
   </div>
   <div class="card"><h3>Invoice details</h3>
@@ -162,6 +174,15 @@ const COUNTRIES=[
  ['Kenya','KSh',16,28],['New Zealand','NZ$',15,0.32],['Sweden','kr',25,1.6],['Norway','kr',25,1.1],
  ['Switzerland','CHF',8.1,0.32],['Hong Kong','HK$',0,1.4],['Taiwan','NT$',5,3.1],['Other','$',0,0.15]
 ];
+
+const MODES={
+ invoice:{title:'INVOICE',total:'Total due',no:'INV-001'},
+ utility:{title:'BILL',total:'Total due',no:'BILL-001'},
+ receipt:{title:'RECEIPT',total:'Amount received',no:'REC-001',x:[['Payment method','Bank transfer'],['Received from','']]},
+ quote:{title:'QUOTATION',total:'Quoted total',no:'QUO-001',x:[['Valid until',''],['Prepared for','']]},
+ payslip:{title:'PAYSLIP',total:'Net pay',no:'PAY-001',x:[['Employee',''],['Pay period',''],['Deductions (tax/insurance)',0,'n'],['Bonus',0,'n']]},
+ rent:{title:'RENT INVOICE',total:'Total rent due',no:'RENT-001',x:[['Property address',''],['Rental period',''],['Deposit',0,'n'],['Utilities / fees',0,'n']]}
+};
 let mode='invoice';
 COUNTRIES.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c[0];$('uCountry').appendChild(o)});
 function applyCountry(){
@@ -176,7 +197,16 @@ document.querySelectorAll('.modeBtn').forEach(b=>b.onclick=()=>{
   mode=b.dataset.mode;
   document.querySelectorAll('.modeBtn').forEach(x=>x.classList.toggle('ghost',x!==b));
   $('utilBox').style.display=mode==='utility'?'block':'none';
-  if(mode==='utility'){applyCountry();if($('invNo').value==='INV-001')$('invNo').value='BILL-001'}
+  const cfg=MODES[mode];
+  $('extraBox').style.display=cfg.x?'block':'none';
+  if(cfg.x)cfg.x.forEach((f,i)=>{
+    const n=i+1;$('x'+n+'label').textContent=f[0];
+    if(!$('x'+n).dataset.touched)$('x'+n).value=f[1];
+    $('x'+n+'wrap').style.display='block';
+  });
+  for(let n=(cfg.x?cfg.x.length:0)+1;n<=4;n++)$('x'+n+'wrap').style.display='none';
+  if(/^(INV|BILL|REC|QUO|PAY|RENT)-001$/.test($('invNo').value))$('invNo').value=cfg.no;
+  if(mode==='utility')applyCountry();
   render();
 });
 function render(){
@@ -194,20 +224,30 @@ function render(){
     const amt=(+qty||0)*(+price||0);sub+=amt;
     rows+='<tr><td>'+esc(desc)+'</td><td class="num">'+(+qty||0)+'</td><td class="num">'+money(+price||0)+'</td><td class="num">'+money(amt)+'</td></tr>';
   });
+  if(mode==='payslip'){const ded=+$('x3').value||0,bon=+$('x4').value||0;
+    if(bon){sub+=bon;rows+='<tr><td>Bonus</td><td class="num">1</td><td class="num">'+money(bon)+'</td><td class="num">'+money(bon)+'</td></tr>'}
+    if(ded)rows+='<tr><td>Deductions</td><td class="num">1</td><td class="num">−'+money(ded)+'</td><td class="num">−'+money(ded)+'</td></tr>';
+    sub-=ded;}
+  if(mode==='rent'){const dep=+$('x3').value||0,fee=+$('x4').value||0;
+    if(dep){sub+=dep;rows+='<tr><td>Deposit</td><td class="num">1</td><td class="num">'+money(dep)+'</td><td class="num">'+money(dep)+'</td></tr>'}
+    if(fee){sub+=fee;rows+='<tr><td>Utilities / fees</td><td class="num">1</td><td class="num">'+money(fee)+'</td><td class="num">'+money(fee)+'</td></tr>'}}
   const disc=sub*(+$('disc').value||0)/100,tax=(sub-disc)*(+$('tax').value||0)/100,total=sub-disc+tax;
+  const cfg=MODES[mode];
+  const xInfo=cfg.x?cfg.x.slice(0,2).filter((f,i)=>$('x'+(i+1)).value).map((f,i)=>f[0]+': '+esc($('x'+(i+1)).value)).join('<br>'):'';
+
   $('preview').innerHTML=(isPro()?'':'<div class="wm">lantern.qd.je</div>')
-   +'<div style="display:flex;justify-content:space-between;align-items:start"><div><h2>'+(mode==='utility'?$('uType').value.split('|')[0].toUpperCase()+' BILL':'INVOICE')+'</h2><div class="meta">#'+esc($('invNo').value)+'<br>Issued: '+$('issue').value+'<br>Due: '+$('due').value+'</div></div>'
+   +'<div style="display:flex;justify-content:space-between;align-items:start"><div><h2>'+(mode==='utility'?$('uType').value.split('|')[0].toUpperCase()+' BILL':cfg.title)+'</h2><div class="meta">#'+esc($('invNo').value)+'<br>Issued: '+$('issue').value+'<br>Due: '+$('due').value+(xInfo?'<br>'+xInfo:'')+'</div></div>'
    +(isPro()&&logoData?'<img src="'+logoData+'" style="max-height:64px;max-width:180px">':'')+'</div>'
    +'<div style="display:flex;justify-content:space-between;gap:20px;margin-top:24px"><div><b>From</b><div class="meta"><b style="color:#1a2340">'+esc($('fromName').value)+'</b><br>'+esc($('fromAddr').value).replace(/\n/g,'<br>')+'</div></div>'
    +'<div style="text-align:right"><b>Bill to</b><div class="meta"><b style="color:#1a2340">'+esc($('toName').value)+'</b><br>'+esc($('toAddr').value).replace(/\n/g,'<br>')+'</div></div></div>'
    +'<table><tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr>'+rows+'</table>'
-   +'<div class="tot">Subtotal: '+money(sub)+(disc?'<br>Discount: −'+money(disc):'')+(tax?'<br>Tax: '+money(tax):'')+'<br><b>Total due: '+money(total)+'</b></div>'
+   +'<div class="tot">Subtotal: '+money(sub)+(disc?'<br>Discount: −'+money(disc):'')+(tax?'<br>Tax: '+money(tax):'')+'<br><b>'+cfg.total+': '+money(total)+'</b></div>'
    +'<div class="notes">'+esc($('notes').value)+'</div>';
   const u=+(localStorage.getItem('inv-pro-until')||0);
   $('proStatus').textContent=u>Date.now()?'✅ Pro active until '+new Date(u).toLocaleDateString():'';
   $('freeNote').style.display=isPro()?'none':'block';
 }
-document.querySelectorAll('input,textarea,select').forEach(i=>i.addEventListener('input',render));
+document.querySelectorAll('input,textarea,select').forEach(i=>i.addEventListener('input',e=>{e.target.dataset.touched=1;render()}));
 $('logoFile').onchange=e=>{
   if(!isPro()){toast('Logo is a Pro feature');e.target.value='';return}
   const f=e.target.files[0];if(!f)return;
