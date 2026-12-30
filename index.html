@@ -52,7 +52,7 @@ input:focus,select:focus{outline:2px solid #bcd4fb;border-color:#2f7bff}
 .toast.show{transform:translateX(-50%)}
 @media(max-width:760px){.side{width:58px}.side .grp{display:none}.nav button{font-size:0;justify-content:center;padding:12px 4px}.nav button::first-letter{font-size:18px}.main{padding:14px 10px 32px}.topbar .env{display:none}}
 </style></head><body>
-<div class="topbar"><div class="brand">🏮 Lantern<span> ERP</span></div><span class="env">企业版 · 演示账套</span><div class="sp"></div><span class="user"><span class="avatar">管</span>管理员</span></div>
+<div class="topbar"><div class="brand">🏮 Lantern<span> ERP</span></div><span class="env">企业版 · 演示账套</span><input id="globalSearch" placeholder="🔍 搜商品/客户/订单，回车跳转" style="width:230px;border:0;border-radius:4px;padding:7px 11px;font-size:13px" onkeydown="if(event.key==='Enter')globalSearch()"><div class="sp"></div><span class="user"><span class="avatar">管</span>管理员</span></div>
 <div class="app">
 <aside class="side"><div class="grp">功能菜单</div>
 <nav class="nav" id="nav"></nav></aside>
@@ -68,12 +68,14 @@ const seed={
  suppliers:[{id:'S001',name:'华强电子供应链',contact:'陈工',phone:'135****8890',cat:'数码'},{id:'S002',name:'江南家居制造',contact:'周厂长',phone:'133****2214',cat:'家居家具'},{id:'S003',name:'力健运动用品',contact:'吴经理',phone:'131****6677',cat:'运动'}],
  sales:[{id:'SO20261229001',customer:'星辰贸易有限公司',product:'无线蓝牙耳机',qty:200,amount:39800,status:'已发货',date:'2026-12-29'},{id:'SO20261228007',customer:'云帆电子商务',product:'机械键盘 K87',qty:80,amount:27920,status:'已完成',date:'2026-12-28'},{id:'SO20261228003',customer:'明州百货',product:'不锈钢保温杯',qty:500,amount:44500,status:'待付款',date:'2026-12-28'},{id:'SO20261227011',customer:'青禾生活馆',product:'LED 台灯',qty:60,amount:9540,status:'已完成',date:'2026-12-27'}],
  purchases:[{id:'PO20261229002',supplier:'华强电子供应链',product:'无线蓝牙耳机',qty:500,amount:47500,status:'在途',date:'2026-12-29'},{id:'PO20261226005',supplier:'江南家居制造',product:'人体工学椅',qty:50,amount:32500,status:'已入库',date:'2026-12-26'},{id:'PO20261225009',supplier:'力健运动用品',product:'瑜伽垫',qty:800,amount:20800,status:'已入库',date:'2026-12-25'}],
+ employees:[{id:'E001',name:'王小明',dept:'销售部',role:'销售经理',phone:'138****1024',salary:12000,status:'在职'},{id:'E002',name:'李小红',dept:'财务部',role:'会计',phone:'139****7788',salary:9000,status:'在职'},{id:'E003',name:'张大力',dept:'仓储部',role:'仓管',phone:'137****3301',salary:6500,status:'在职'},{id:'E004',name:'刘小芳',dept:'采购部',role:'采购专员',phone:'136****5520',salary:8500,status:'在职'}],
+ returns:[{id:'RT001',order:'SO20261227011',product:'LED 台灯',qty:5,amount:795,reason:'外观瑕疵',status:'待审核',date:'2026-12-29'}],
  finance:[{id:'F001',type:'收入',item:'销售回款 SO20261228007',amount:27920,date:'2026-12-29'},{id:'F002',type:'支出',item:'采购付款 PO20261226005',amount:32500,date:'2026-12-28'},{id:'F003',type:'收入',item:'销售回款 SO20261227011',amount:9540,date:'2026-12-28'},{id:'F004',type:'支出',item:'仓库租金（12月）',amount:8000,date:'2026-12-25'},{id:'F005',type:'支出',item:'员工工资（12月）',amount:96000,date:'2026-12-24'}]
 };
 let DB;
 try{ DB=JSON.parse(localStorage.getItem('lantern-erp'))||structuredClone(seed); }catch(e){ DB=structuredClone(seed); }
 function save(){ localStorage.setItem('lantern-erp',JSON.stringify(DB)); }
-const PAGES=[['dash','📊 仪表盘'],['products','📦 商品库存'],['sales','🛒 销售订单'],['purchases','🚚 采购管理'],['customers','👥 客户管理'],['suppliers','🏭 供应商'],['finance','💰 财务流水'],['report','📈 经营报表']];
+const PAGES=[['dash','📊 仪表盘'],['products','📦 商品库存'],['sales','🛒 销售订单'],['purchases','🚚 采购管理'],['customers','👥 客户管理'],['suppliers','🏭 供应商'],['finance','💰 财务流水'],['employees','🧑‍💼 人事员工'],['returns','↩️ 退货管理'],['report','📈 经营报表']];
 let page='dash';
 $('nav').innerHTML=PAGES.map(p=>'<button id="nav-'+p[0]+'" onclick="go(\''+p[0]+'\')">'+p[1]+'</button>').join('');
 function go(p){ page=p; render(); window.scrollTo(0,0); }
@@ -126,6 +128,18 @@ function render(){
     +'<div class="panel"><h2>记一笔</h2><div class="form"><select id="fType"><option>收入</option><option>支出</option></select><input id="fItem" placeholder="事项"><input id="fAmt" type="number" placeholder="金额" style="width:120px"><button class="btn" onclick="addFinance()">记账</button></div>'
     +tbl(['编号','日期','类型','事项','金额'],DB.finance.map(x=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+tag(x.type)+'</td><td>'+x.item+'</td><td style="color:'+(x.type==='收入'?'#12805c':'#c92a2a')+'">'+(x.type==='收入'?'+':'-')+money(x.amount)+'</td></tr>'))+'</div>';
   }
+
+  if(page==='employees'){
+    const payroll=DB.employees.filter(e=>e.status==='在职').reduce((s,e)=>s+e.salary,0);
+    h+='<h1>人事员工</h1><div class="sub">在职 '+DB.employees.filter(e=>e.status==='在职').length+' 人 · 月薪资合计 '+money(payroll)+'</div>'
+    +'<div class="panel"><h2>新增员工</h2><div class="form"><input id="eName" placeholder="姓名"><input id="eDept" placeholder="部门" style="width:110px"><input id="eRole" placeholder="职位" style="width:120px"><input id="eSalary" type="number" placeholder="月薪" style="width:100px"><button class="btn" onclick="addEmployee()">入职</button></div>'
+    +tbl(['工号','姓名','部门','职位','电话','月薪','状态','操作'],DB.employees.map((x,i)=>'<tr><td>'+x.id+'</td><td><b>'+x.name+'</b></td><td>'+x.dept+'</td><td>'+x.role+'</td><td>'+x.phone+'</td><td>'+money(x.salary)+'</td><td>'+tag(x.status==='在职'?'已完成':'待付款').replace(/已完成|待付款/g,x.status)+'</td><td><button class="btn ghost sm" onclick="toggleEmployee('+i+')">'+(x.status==='在职'?'离职':'复职')+'</button></td></tr>'))+'</div>';
+  }
+  if(page==='returns'){
+    h+='<h1>退货管理</h1><div class="sub">退货审核通过自动回补库存</div>'
+    +'<div class="panel"><h2>新建退货</h2><div class="form"><select id="rOrder">'+DB.sales.map(s=>'<option value="'+s.id+'">'+s.id+' '+s.product+'</option>').join('')+'</select><input id="rQty" type="number" value="1" style="width:80px"><input id="rReason" placeholder="退货原因"><button class="btn" onclick="addReturn()">提交退货</button></div>'
+    +tbl(['退货号','日期','原订单','商品','数量','退款金额','原因','状态','操作'],DB.returns.map((x,i)=>'<tr><td>'+x.id+'</td><td>'+x.date+'</td><td>'+x.order+'</td><td>'+x.product+'</td><td>'+x.qty+'</td><td>'+money(x.amount)+'</td><td>'+x.reason+'</td><td>'+tag(x.status==='已退款'?'已完成':'待付款').replace(/已完成|待付款/g,x.status)+'</td><td>'+(x.status==='待审核'?'<button class="btn sm" onclick="approveReturn('+i+')">审核退款</button>':'')+'</td></tr>'))+'</div>';
+  }
   if(page==='report'){
     const byCat={}; DB.products.forEach(p=>{byCat[p.cat]=(byCat[p.cat]||0)+p.cost*p.stock});
     const max=Math.max(...Object.values(byCat),1);
@@ -136,6 +150,8 @@ function render(){
     +'<div class="card"><div class="t">客户数 / 供应商</div><div class="n">'+DB.customers.length+' / '+DB.suppliers.length+'</div></div></div>'
     +'<div class="panel"><h2>各分类库存货值</h2><div class="bar">'+Object.entries(byCat).map(([k,v])=>'<div class="col"><div class="fill" style="height:'+Math.round(v/max*130)+'px"></div>'+k+'<br>'+money(v)+'</div>').join('')+'</div></div>'
     +'<div class="panel"><h2>商品毛利率</h2>'+tbl(['商品','售价','成本','毛利率'],DB.products.map(p=>'<tr><td>'+p.name+'</td><td>'+money(p.price)+'</td><td>'+money(p.cost)+'</td><td>'+Math.round((p.price-p.cost)/p.price*100)+'%</td></tr>'))+'</div>'
+    +'<div class="panel"><h2>应收应付</h2>'+tbl(['类型','对象','金额','说明'],DB.sales.filter(s=>s.status==='待付款').map(s=>'<tr><td>'+tag('待付款').replace('待付款','应收')+'</td><td>'+s.customer+'</td><td>'+money(s.amount)+'</td><td>订单 '+s.id+' 待回款</td></tr>').concat(DB.purchases.filter(p=>p.status==='在途').map(p=>'<tr><td>'+tag('待付款').replace('待付款','应付')+'</td><td>'+p.supplier+'</td><td>'+money(p.amount)+'</td><td>采购 '+p.id+' 待付款</td></tr>')))+'</div>'
+    +'<div class="panel"><h2>数据管理</h2><div class="form"><button class="btn" onclick="exportCSV()">导出全部数据 CSV</button><button class="btn ghost" onclick="exportJSON()">备份数据 JSON</button><label class="btn ghost" style="cursor:pointer">导入备份<input type="file" accept=".json" style="display:none" onchange="importJSON(this)"></label></div></div>'
     +'<button class="btn ghost" onclick="resetData()">恢复示例数据</button>';
   }
   $('main').innerHTML=h;
@@ -182,5 +198,53 @@ function addFinance(){
   save(); render(); toast('✅ 已记账');
 }
 function resetData(){ if(!confirm('恢复示例数据？当前修改会清空'))return; DB=structuredClone(seed); save(); render(); toast('已恢复'); }
+
+function addEmployee(){
+  const name=$('eName').value.trim(); if(!name)return toast('填姓名');
+  DB.employees.unshift({id:'E'+String(Date.now()).slice(-6),name,dept:$('eDept').value||'未分配',role:$('eRole').value||'员工',phone:'-',salary:+$('eSalary').value||0,status:'在职'});
+  save(); render(); toast('✅ 员工已入职');
+}
+function toggleEmployee(i){ DB.employees[i].status=DB.employees[i].status==='在职'?'离职':'在职'; save(); render(); }
+function addReturn(){
+  const s=DB.sales.find(x=>x.id===$('rOrder').value), qty=+$('rQty').value||0;
+  if(!s||qty<=0||qty>s.qty)return toast('数量不对');
+  const p=DB.products.find(x=>x.name===s.product);
+  DB.returns.unshift({id:'RT'+Date.now(),order:s.id,product:s.product,qty,amount:(p?p.price:0)*qty,reason:$('rReason').value||'客户退货',status:'待审核',date:today()});
+  save(); render(); toast('✅ 退货已提交待审核');
+}
+function approveReturn(i){
+  const x=DB.returns[i]; x.status='已退款';
+  const p=DB.products.find(y=>y.name===x.product); if(p)p.stock+=x.qty;
+  DB.finance.unshift({id:'F'+String(Date.now()).slice(-6),type:'支出',item:'退货退款 '+x.id,amount:x.amount,date:today()});
+  save(); render(); toast('✅ 已退款，库存已回补，财务已记账');
+}
+function download(name,content,type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+function exportCSV(){
+  let csv='﻿';
+  for(const k of ['products','sales','purchases','customers','suppliers','employees','returns','finance']){
+    csv+='\n['+k+']\n'; const rows=DB[k]||[]; if(!rows.length)continue;
+    const keys=Object.keys(rows[0]); csv+=keys.join(',')+'\n';
+    rows.forEach(r=>csv+=keys.map(x=>'"'+String(r[x]??'').replace(/"/g,'""')+'"').join(',')+'\n');
+  }
+  download('lantern-erp.csv',csv,'text/csv;charset=utf-8'); toast('✅ CSV 已导出');
+}
+function exportJSON(){ download('lantern-erp-backup.json',JSON.stringify(DB,null,2),'application/json'); toast('✅ 备份已导出'); }
+function importJSON(input){
+  const f=input.files[0]; if(!f)return;
+  f.text().then(t=>{ try{ DB=JSON.parse(t); save(); render(); toast('✅ 导入成功'); }catch(e){ toast('文件格式不对'); } });
+}
+function globalSearch(){
+  const q=$('globalSearch').value.trim(); if(!q)return;
+  if(DB.products.some(p=>p.name.includes(q)))return go('products');
+  if(DB.customers.some(c=>c.name.includes(q)))return go('customers');
+  if(DB.sales.some(s=>s.id.includes(q)||s.customer.includes(q)))return go('sales');
+  if(DB.employees&&DB.employees.some(e=>e.name.includes(q)))return go('employees');
+  toast('没找到「'+q+'」');
+}
+// 老数据补新模块
+if(!DB.employees)DB.employees=structuredClone(seed.employees);
+if(!DB.returns)DB.returns=structuredClone(seed.returns);
 render();
 </script></body></html>
