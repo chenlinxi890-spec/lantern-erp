@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Free Invoice Generator — Create Professional Invoices Online</title>
+<title>Free Invoice & Utility Bill Generator — Global Electricity, Water, Gas Bills</title>
 <meta name="description" content="Create and download professional invoices in seconds. Free invoice generator with live preview, tax, discounts and PDF export. No signup, data stays in your browser.">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -44,7 +44,7 @@ textarea{resize:vertical;min-height:56px}
 @media print{body>*{display:none}#printArea{display:block!important}}
 </style></head><body><div class="wrap">
 <h1>🧾 Invoice <span>Generator</span></h1>
-<div class="sub">Create a professional invoice in seconds. Live preview, PDF download, no signup.<br>Your data never leaves your browser.</div>
+<div class="sub">Create professional invoices & utility bills (electricity, water, gas) for any country. Live preview, PDF download, no signup.<br>Your data never leaves your browser.</div>
 <div class="cols">
 <div>
   <div class="card"><h3>From (you)</h3>
@@ -55,6 +55,29 @@ textarea{resize:vertical;min-height:56px}
   <div class="card"><h3>Bill to (client)</h3>
     <label>Client name</label><input id="toName" value="Client Company">
     <label>Client address & contact</label><textarea id="toAddr">456 Client Avenue&#10;billing@client.com</textarea>
+  </div>
+  <div class="card"><h3>Document type</h3>
+    <div class="row" style="margin-top:0">
+      <button class="btn small modeBtn" data-mode="invoice">🧾 Invoice</button>
+      <button class="btn small ghost modeBtn" data-mode="utility">💡 Utility Bill 全球水电</button>
+    </div>
+    <div id="utilBox" style="display:none">
+      <div class="g2">
+        <div><label>Country / region</label><select id="uCountry"></select></div>
+        <div><label>Utility type</label><select id="uType">
+          <option value="Electricity|kWh">⚡ Electricity 电</option>
+          <option value="Water|m³">💧 Water 水</option>
+          <option value="Gas|m³">🔥 Gas 燃气</option>
+          <option value="Internet|month">🌐 Internet 宽带</option>
+          <option value="Heating|kWh">♨️ Heating 供暖</option>
+        </select></div>
+        <div><label>Meter previous reading</label><input type="number" id="uPrev" value="1200" step="any"></div>
+        <div><label>Meter current reading</label><input type="number" id="uCurr" value="1450" step="any"></div>
+        <div><label>Unit price</label><input type="number" id="uPrice" value="0.15" step="any"></div>
+        <div><label>Fixed / service fee</label><input type="number" id="uFee" value="5" step="any"></div>
+      </div>
+      <p style="color:#9fb0d8;font-size:13px;margin-top:10px" id="uHint"></p>
+    </div>
   </div>
   <div class="card"><h3>Invoice details</h3>
     <div class="g2">
@@ -125,8 +148,47 @@ addItemRow('Web design service',1,500);addItemRow('Hosting (monthly)',1,20);
 $('addItem').onclick=()=>{addItemRow('',1,0);render()};
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function money(n){return $('cur').value+n.toFixed(2)}
+
+const COUNTRIES=[
+ ['United States','$',0,0.16],['China ¥','¥',0,0.55],['United Kingdom','£',5,0.245],
+ ['Germany','€',19,0.40],['France','€',20,0.25],['Japan','¥',10,31],['South Korea','₩',10,120],
+ ['India','₹',0,7],['Australia','A$',10,0.30],['Canada','C$',5,0.13],['Brazil','R$',0,0.85],
+ ['Mexico','$',16,1.1],['Indonesia','Rp',11,1500],['Philippines','₱',12,11],['Vietnam','₫',8,2000],
+ ['Thailand','฿',7,4.2],['Malaysia','RM',0,0.45],['Singapore','S$',9,0.32],['UAE','د.إ',5,0.32],
+ ['Saudi Arabia','ر.س',15,0.18],['Turkey','₺',20,2.6],['Poland','zł',23,0.95],['Spain','€',21,0.28],
+ ['Italy','€',22,0.32],['Netherlands','€',21,0.30],['South Africa','R',15,2.4],['Nigeria','₦',7.5,68],
+ ['Pakistan','Rs',18,42],['Bangladesh','৳',5,8.5],['Russia','₽',20,5.5],['Ukraine','₴',20,4.3],
+ ['Argentina','$',21,90],['Chile','$',19,160],['Colombia','$',19,800],['Egypt','E£',14,1.2],
+ ['Kenya','KSh',16,28],['New Zealand','NZ$',15,0.32],['Sweden','kr',25,1.6],['Norway','kr',25,1.1],
+ ['Switzerland','CHF',8.1,0.32],['Hong Kong','HK$',0,1.4],['Taiwan','NT$',5,3.1],['Other','$',0,0.15]
+];
+let mode='invoice';
+COUNTRIES.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c[0];$('uCountry').appendChild(o)});
+function applyCountry(){
+  const c=COUNTRIES[+$('uCountry').value];
+  if(![...$('cur').options].some(o=>o.value===c[1])){const o=document.createElement('option');o.value=c[1];o.textContent=c[1];$('cur').appendChild(o)}
+  $('cur').value=c[1];$('tax').value=c[2];
+  if($('uType').value.startsWith('Electricity'))$('uPrice').value=c[3];
+  $('uHint').textContent=c[0]+': currency '+c[1]+', tax '+c[2]+'% auto-filled. Adjust unit price to your local tariff.';
+}
+$('uCountry').onchange=()=>{applyCountry();render()};
+document.querySelectorAll('.modeBtn').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.mode;
+  document.querySelectorAll('.modeBtn').forEach(x=>x.classList.toggle('ghost',x!==b));
+  $('utilBox').style.display=mode==='utility'?'block':'none';
+  if(mode==='utility'){applyCountry();if($('invNo').value==='INV-001')$('invNo').value='BILL-001'}
+  render();
+});
 function render(){
   let sub=0,rows='';
+  if(mode==='utility'){
+    const [uName,unit]=$('uType').value.split('|');
+    const usage=Math.max(0,(+$('uCurr').value||0)-(+$('uPrev').value||0));
+    const amt=usage*(+$('uPrice').value||0),fee=+$('uFee').value||0;
+    sub+=amt+fee;
+    rows+='<tr><td>'+uName+' ('+$('uPrev').value+' → '+$('uCurr').value+' '+unit+')</td><td class="num">'+usage.toFixed(2)+' '+unit+'</td><td class="num">'+money(+$('uPrice').value||0)+'</td><td class="num">'+money(amt)+'</td></tr>';
+    if(fee)rows+='<tr><td>Fixed / service fee</td><td class="num">1</td><td class="num">'+money(fee)+'</td><td class="num">'+money(fee)+'</td></tr>';
+  }
   document.querySelectorAll('#items .item').forEach(r=>{
     const [desc,qty,price]=[...r.querySelectorAll('input')].map(i=>i.value);
     const amt=(+qty||0)*(+price||0);sub+=amt;
@@ -134,7 +196,7 @@ function render(){
   });
   const disc=sub*(+$('disc').value||0)/100,tax=(sub-disc)*(+$('tax').value||0)/100,total=sub-disc+tax;
   $('preview').innerHTML=(isPro()?'':'<div class="wm">lantern.qd.je</div>')
-   +'<div style="display:flex;justify-content:space-between;align-items:start"><div><h2>INVOICE</h2><div class="meta">#'+esc($('invNo').value)+'<br>Issued: '+$('issue').value+'<br>Due: '+$('due').value+'</div></div>'
+   +'<div style="display:flex;justify-content:space-between;align-items:start"><div><h2>'+(mode==='utility'?$('uType').value.split('|')[0].toUpperCase()+' BILL':'INVOICE')+'</h2><div class="meta">#'+esc($('invNo').value)+'<br>Issued: '+$('issue').value+'<br>Due: '+$('due').value+'</div></div>'
    +(isPro()&&logoData?'<img src="'+logoData+'" style="max-height:64px;max-width:180px">':'')+'</div>'
    +'<div style="display:flex;justify-content:space-between;gap:20px;margin-top:24px"><div><b>From</b><div class="meta"><b style="color:#1a2340">'+esc($('fromName').value)+'</b><br>'+esc($('fromAddr').value).replace(/\n/g,'<br>')+'</div></div>'
    +'<div style="text-align:right"><b>Bill to</b><div class="meta"><b style="color:#1a2340">'+esc($('toName').value)+'</b><br>'+esc($('toAddr').value).replace(/\n/g,'<br>')+'</div></div></div>'
